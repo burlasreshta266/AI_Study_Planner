@@ -12,9 +12,6 @@
             background-color: #F9FAFC;
             min-height: 100;
         }
-        #header-text{
-            color: #3a5a99;
-        }
         .title-text{
             color: #274170;
         }
@@ -45,12 +42,23 @@
         .agent-message p {
             margin-bottom: 10px; 
         }
+        #loading-bubble {
+            color: #666;
+            font-style: italic;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
     </style>
 </head>
 <body>
     
 <header class="p-3">
-    <h4 id="header-text">Study Planner</h4>
+    <h4 class="title-text">Study Planner</h4>
 </header>
 
 <main id="chat-history" class="container mx-auto p-2 mt-4">
@@ -71,6 +79,26 @@
 const chatHistory = document.getElementById("chat-history");
 const userInput = document.getElementById("user-input");
 const sendBtn = document.getElementById("send-btn");
+
+
+// Function to show the loading bubble
+function showLoading() {
+    const loadingDiv = document.createElement("div");
+    loadingDiv.classList.add("agent-message");
+    loadingDiv.textContent = "Generating response..."; 
+    loadingDiv.id = "loading-bubble";
+    chatHistory.appendChild(loadingDiv);
+    chatHistory.scrollTop = chatHistory.scrollHeight;
+}
+
+// Function to remove the loading bubble
+function removeLoading() {
+    const loadingDiv = document.getElementById("loading-bubble");
+    if (loadingDiv) {
+        loadingDiv.remove();
+    }
+}
+
 
 // Create a message bubble
 function addMessage(sender, text){
@@ -94,12 +122,16 @@ async function sendMessage() {
     addMessage("user", userMsg)
     userInput.value = ""
 
+    showLoading()
+
     try{
         const response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ message: userMsg }),
         });
+
+        removeLoading()
 
         const data = await response.json()
         if(data.response){
@@ -110,11 +142,13 @@ async function sendMessage() {
             addMessage("agent", "Unexpected response from server.");
         }
     } catch (error){
+        removeLoading()
         addMessage("agent", "Sorry, something went wrong. Please try again.")
     }
 }
 
-// dend message by pressing button or enter
+
+// send message by pressing button or enter
 sendBtn.addEventListener("click", sendMessage);
 userInput.addEventListener("keypress", (e) => {
     if (e.key === "Enter") {

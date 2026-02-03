@@ -1,6 +1,7 @@
 import os
 from google import genai
 from dotenv import load_dotenv
+from google.genai import types
 from duckduckgo_search import DDGS
 from google.api_core import exceptions
 
@@ -17,6 +18,19 @@ class Gemini:
         self.client = genai.Client(api_key=self.api_key)
         
         self.model_id = "gemini-2.5-flash"
+
+        self.system_instruction = (
+            "You are an expert Study Planner AI. "
+            "Create detailed, realistic study schedules. "
+            "If web search results are provided, USE THEM to ground your advice."
+        )
+
+        self.chat = self.client.chats.create(
+            model=self.model_id,
+            config=types.GenerateContentConfig(
+                system_instruction=self.system_instruction
+            )
+        )
 
 
     # search web using duckgogo
@@ -46,25 +60,16 @@ class Gemini:
     # generate gemini response
     def generate_response(self, user_input):
         search_results = ""
-        if "search" in user_input.lower() or "plan" in user_input.lower() or "schedule" in user_input.lower():
+        if any(keyword in user_input.lower() for keyword in ["search", "plan", "schedule", "quiz", "create"]):
             search_results = self.web_search(user_input)
 
-        instructions = (
-            "You are an expert Study Planner AI. "
-            "Create detailed, realistic study schedules. "
-            "If web search results are provided, USE THEM to ground your advice."
-        )
-
-        full_prompt = f"{instructions}\n\nUser Query: {user_input}"
+        full_prompt = f"User Query: {user_input}"
         
         if search_results:
             full_prompt += f"\n\nContext from Web Search:\n{search_results}"
 
         try:
-            response = self.client.models.generate_content(
-                model=self.model_id,
-                contents=full_prompt
-            )
+            response = self.chat.send_message(full_prompt)
             return response.text
         
         except exceptions.ResourceExhausted:
