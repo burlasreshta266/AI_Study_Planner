@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <title>Study Planner</title>
+
+    <style>
+        body{
+            background-color: #F9FAFC;
+            min-height: 100;
+        }
+        #header-text{
+            color: #3a5a99;
+        }
+        .btn-main{
+            background-color: #33518e;
+            color: #F9FAFC;
+        }
+        .btn-main:hover, .btn-main:focus, .btn-main:active{
+            background-color: #274170;
+            color: #F9FAFC;
+        }
+        .user-message{
+            border-radius: 8px;
+            background-color: #b9caee;
+            width: fit-content;
+            margin: 5px 0 5px auto;
+            padding: 10px 15px;
+            border: 2px solid #9eb4e2;
+        }
+        .agent-message{
+            margin: 10px;
+            padding: 5px;
+        }
+    </style>
+</head>
+<body>
+    
+<header class="p-3">
+    <h4 id="header-text">Study Planner</h4>
+</header>
+
+<main id="chat-history" class="border container mx-auto p-2 mt-4">
+    <div class="agent-message">
+        <h3 class="text-center">Hello! What would you like to study today?</h3>
+    </div>
+</main>
+
+<footer class="container m-3 p-2 mx-auto border">
+    <div class="input-group mb-3">
+        <input id="user-input"  type="text" class="form-control" placeholder="Type your message..." aria-describedby="send-btn">
+        <button id="send-btn" class="btn btn-main" type="button">Send</button>
+    </div>
+</footer>
+
+
+<script>
+const chatHistory = document.getElementById("chat-history");
+const userInput = document.getElementById("user-input");
+const sendBtn = document.getElementById("send-btn");
+
+// Create a message bubble
+function addMessage(sender, text){
+    const message = document.createElement("div")
+    message.classList.add(sender=="user" ? "user-message" : "agent-message");
+    message.textContent = text;
+    chatHistory.appendChild(message);
+    chatHistory.scrollTop = chatHistory.scrollHeight;
+}
+
+
+// send user message to backend and get agent response
+async function sendMessage() {
+    const userMsg = userInput.value.trim()
+    if(userMsg=="") return;
+
+    addMessage("user", userMsg)
+    userInput.value = ""
+
+    try{
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: userMsg }),
+        });
+
+        const data = await response.json()
+        if(data.response){
+            addMessage("agent", data.response);
+        } else if (data.error){
+            addMessage("agent", `Error : ${data.error}`);
+        } else {
+            addMessage("agent", "Unexpected response from server.");
+        }
+    } catch (error){
+        addMessage("agent", "Sorry, something went wrong. Please try again.")
+    }
+}
+
+// dend message by pressing button or enter
+sendBtn.addEventListener("click", sendMessage);
+userInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+        sendMessage();
+    }
+});
+
+</script>
+</body>
+</html>
